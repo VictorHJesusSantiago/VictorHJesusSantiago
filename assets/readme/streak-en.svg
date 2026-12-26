@@ -33,11 +33,7 @@
                 <!-- Total Contributions big number -->
                 <g transform='translate(82.5, 48)'>
                     <text x='0' y='32' stroke-width='0' text-anchor='middle' fill='#EB1F6A' stroke='none' font-family='"Segoe UI", Ubuntu, sans-serif' font-weight='700' font-size='28px' font-style='normal' style='opacity: 0; animation: fadein 0.5s linear forwards 0.6s'>
-<<<<<<< HEAD
-                        6,098
-=======
-                        14,221
->>>>>>> 85cb1d88c2733352ea226327fcda495cf9138400
+                        14,281
                     </text>
                 </g>
 
@@ -66,11 +62,7 @@
                 <!-- Current Streak range -->
                 <g transform='translate(247.5, 145)'>
                     <text x='0' y='21' stroke-width='0' text-anchor='middle' fill='#F1F1EB' stroke='none' font-family='"Segoe UI", Ubuntu, sans-serif' font-weight='400' font-size='12px' font-style='normal' style='opacity: 0; animation: fadein 0.5s linear forwards 0.9s'>
-<<<<<<< HEAD
-                        17 Sep - 18 Sep
-=======
-                        29 May - 25 Dec
->>>>>>> 85cb1d88c2733352ea226327fcda495cf9138400
+                        29 May - 26 Dec
                     </text>
                 </g>
 
@@ -87,11 +79,7 @@
                 <!-- Current Streak big number -->
                 <g transform='translate(247.5, 48)'>
                     <text x='0' y='32' stroke-width='0' text-anchor='middle' fill='#E28905' stroke='none' font-family='"Segoe UI", Ubuntu, sans-serif' font-weight='700' font-size='28px' font-style='normal' style='animation: currstreak 0.6s linear forwards'>
-<<<<<<< HEAD
-                        2
-=======
-                        211
->>>>>>> 85cb1d88c2733352ea226327fcda495cf9138400
+                        212
                     </text>
                 </g>
 
@@ -100,11 +88,7 @@
                 <!-- Longest Streak big number -->
                 <g transform='translate(412.5, 48)'>
                     <text x='0' y='32' stroke-width='0' text-anchor='middle' fill='#EB1F6A' stroke='none' font-family='"Segoe UI", Ubuntu, sans-serif' font-weight='700' font-size='28px' font-style='normal' style='opacity: 0; animation: fadein 0.5s linear forwards 1.2s'>
-<<<<<<< HEAD
-                        110
-=======
-                        211
->>>>>>> 85cb1d88c2733352ea226327fcda495cf9138400
+                        212
                     </text>
                 </g>
 
@@ -118,11 +102,7 @@
                 <!-- Longest Streak range -->
                 <g transform='translate(412.5, 114)'>
                     <text x='0' y='32' stroke-width='0' text-anchor='middle' fill='#F1F1EB' stroke='none' font-family='"Segoe UI", Ubuntu, sans-serif' font-weight='400' font-size='12px' font-style='normal' style='opacity: 0; animation: fadein 0.5s linear forwards 1.4s'>
-<<<<<<< HEAD
-                        29 May - 15 Sep
-=======
-                        29 May - 25 Dec
->>>>>>> 85cb1d88c2733352ea226327fcda495cf9138400
+                        29 May - 26 Dec
                     </text>
                 </g>
             </g>
