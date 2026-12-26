@@ -37,11 +37,87 @@ streak-new.svg|https://streak-stats.demolab.com?user=VictorHJesusSantiago&theme=
 EOF
 )
 
+fetch_svg() {
+  python3 - "$1" "$2" <<'PY'
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+url, destination = sys.argv[1:]
+approved_hosts = {
+    "capsule-render.vercel.app",
+    "github-readme-stats.vercel.app",
+    "github-profile-summary-cards.vercel.app",
+    "github-readme-activity-graph.vercel.app",
+    "readme-typing-svg.herokuapp.com",
+    "streak-stats.demolab.com",
+    "skillicons.dev",
+}
+origin = urllib.parse.urlsplit(url)
+if origin.scheme != "https" or origin.hostname not in approved_hosts or origin.username or origin.password:
+    raise SystemExit("SVG URL is not approved")
+
+class SameOriginRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urlsplit(newurl)
+        if (target.scheme != origin.scheme or target.hostname != origin.hostname
+                or (target.port or 443) != (origin.port or 443)
+                or target.username or target.password):
+            raise urllib.error.HTTPError(newurl, code, "SVG redirect origin is not approved", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+request = urllib.request.Request(url, headers={"User-Agent": "profile-asset-cache/1.0"})
+opener = urllib.request.build_opener(SameOriginRedirectHandler())
+with opener.open(request, timeout=60) as response:
+    final_url = urllib.parse.urlsplit(response.geturl())
+    if (response.status != 200 or final_url.scheme != origin.scheme or final_url.hostname != origin.hostname
+            or (final_url.port or 443) != (origin.port or 443)):
+        raise SystemExit("SVG response origin or status is not approved")
+    raw = response.read(2 * 1024 * 1024 + 1)
+if not raw or len(raw) > 2 * 1024 * 1024:
+    raise SystemExit("SVG is empty or exceeds 2 MiB")
+try:
+    text = raw.decode("utf-8-sig")
+except UnicodeDecodeError as error:
+    raise SystemExit("SVG must use UTF-8 encoding") from error
+lower = text.lower()
+if "<!doctype" in lower or "<!entity" in lower or "<?xml-stylesheet" in lower:
+    raise SystemExit("SVG declarations are not allowed")
+encoding = re.search(r"<\?xml\b[^?]*\bencoding\s*=\s*['\"]([^'\"]+)", text[:512], re.IGNORECASE)
+if encoding and encoding.group(1).lower().replace("_", "-") not in {"utf-8", "utf8"}:
+    raise SystemExit("SVG declaration must specify UTF-8")
+root = ET.fromstring(raw)
+local = lambda value: value.rsplit("}", 1)[-1].lower()
+if local(root.tag) != "svg":
+    raise SystemExit("Root element is not SVG")
+blocked = {"script", "foreignobject", "iframe", "object", "embed", "audio", "video", "animate", "animatemotion", "animatetransform", "set"}
+for node in root.iter():
+    if local(node.tag) in blocked:
+        raise SystemExit("Active SVG element is not allowed")
+    for key, value in node.attrib.items():
+        name = local(key)
+        text = value.strip()
+        if name.startswith("on") or name == "base" or "javascript:" in text.lower() or "@import" in text.lower():
+            raise SystemExit("Active SVG attribute is not allowed")
+        if name in {"href", "src"} and text and not text.startswith("#"):
+            raise SystemExit("External SVG references are not allowed")
+        if re.search(r"url\(\s*(['\"]?)(?!#)", text, re.IGNORECASE):
+            raise SystemExit("External SVG URL is not allowed")
+    if node.text and re.search(r"@import|url\(\s*(['\"]?)(?!#)", node.text, re.IGNORECASE):
+        raise SystemExit("External SVG style is not allowed")
+Path(destination).write_bytes(raw)
+PY
+}
+
 while IFS="|" read -r name url; do
   [ -z "$name" ] && continue
   dest="assets/readme/$name"
   tmp="$(mktemp)"
-  if curl -fsSL --max-time 60 "$url" -o "$tmp" && [ -s "$tmp" ] && head -c 256 "$tmp" | grep -qi '<svg'; then
+  if fetch_svg "$url" "$tmp"; then
     mv "$tmp" "$dest"
     echo "updated $name"
   else

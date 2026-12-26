@@ -8,22 +8,110 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   generate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
 
     steps:
-      - uses: Platane/snk/svg-only@v3
+      - uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
             dist/github-contribution-grid-snake.svg
             dist/github-contribution-grid-snake-dark.svg?palette=github-dark
 
-      - uses: crazy-max/ghaction-github-pages@v3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          target_branch: output
-          build_dir: dist
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: snake-svg
+          path: dist/*.svg
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: snake-svg
+          path: dist
+
+      - name: Validate generated SVGs
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          directory = Path("dist")
+          expected = {
+              "github-contribution-grid-snake.svg",
+              "github-contribution-grid-snake-dark.svg",
+          }
+          files = list(directory.iterdir())
+          if {path.name for path in files} != expected or any(path.is_symlink() or not path.is_file() for path in files):
+              raise SystemExit("Unexpected generated artifact files")
+
+          blocked = {"script", "foreignobject", "iframe", "object", "embed", "animate", "animatemotion", "animatetransform", "set"}
+          for path in files:
+              raw = path.read_bytes()
+              if not raw or len(raw) > 2 * 1024 * 1024:
+                  raise SystemExit(f"Invalid SVG size: {path.name}")
+              text = raw.decode("utf-8-sig")
+              lowered = text.lower()
+              if "<!doctype" in lowered or "<!entity" in lowered or "<?xml-stylesheet" in lowered:
+                  raise SystemExit(f"Unsafe XML declaration: {path.name}")
+              root = ET.fromstring(raw)
+              if root.tag.rsplit("}", 1)[-1].lower() != "svg":
+                  raise SystemExit(f"Invalid SVG root: {path.name}")
+              for node in root.iter():
+                  if node.tag.rsplit("}", 1)[-1].lower() in blocked:
+                      raise SystemExit(f"Active SVG element: {path.name}")
+                  for key, value in node.attrib.items():
+                      name = key.rsplit("}", 1)[-1].lower()
+                      value = value.strip()
+                      if name.startswith("on") or "javascript:" in value.lower() or "@import" in value.lower():
+                          raise SystemExit(f"Active SVG attribute: {path.name}")
+                      if name in {"href", "src"} and value and not value.startswith("#"):
+                          raise SystemExit(f"External SVG reference: {path.name}")
+                      if re.search(r"url\(\s*(['\"]?)(?!#)", value, re.IGNORECASE):
+                          raise SystemExit(f"External SVG URL: {path.name}")
+                  if node.text and re.search(r"@import|url\(\s*(['\"]?)(?!#)", node.text, re.IGNORECASE):
+                      raise SystemExit(f"External SVG style: {path.name}")
+          PY
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repository
+          fetch-depth: 0
+
+      - name: Publish generated SVGs to output branch
+        run: |
+          if git -C repository ls-remote --exit-code --heads origin output >/dev/null 2>&1; then
+            git -C repository fetch origin output
+            git -C repository switch --force-create output FETCH_HEAD
+          else
+            git -C repository switch --orphan output
+          fi
+          git -C repository rm -rf --ignore-unmatch .
+          cp dist/github-contribution-grid-snake.svg dist/github-contribution-grid-snake-dark.svg repository/
+          git -C repository add -- '*.svg'
+          git -C repository config user.name "github-actions[bot]"
+          git -C repository config user.email "github-actions[bot]@users.noreply.github.com"
+          if git -C repository diff --cached --quiet; then
+            echo "No generated SVG changes"
+            exit 0
+          fi
+          git -C repository commit -m "chore: update contribution snake"
+          git -C repository push origin HEAD:output
