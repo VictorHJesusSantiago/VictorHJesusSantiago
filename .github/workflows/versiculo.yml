@@ -1,30 +1,110 @@
-name: Versículo do Dia
+name: Versiculo do Dia
 
 on:
   schedule:
     - cron: "0 6 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   update-verse:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Buscar versículo aleatório
-        run: |
-          VERSE=$(curl -s "https://labs.bible.org/api/?passage=random&type=json" \
-            | python3 -c "
-          import sys, json
-          d = json.load(sys.stdin)[0]
-          print(f\"{d['bookname']} {d['chapter']}:{d['verse']} — {d['text'].strip()}\")")
-          echo "VERSE=$VERSE" >> $GITHUB_ENV
-
-      - name: Atualizar README.md
-        run: |
-          sed -i "s|<!-- VERSE -->.*<!-- /VERSE -->|<!-- VERSE -->${{ env.VERSE }}<!-- /VERSE -->|g" README.md
-
-      - uses: stefanzweifel/git-auto-commit-action@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          commit_message: "✝️ Versículo do dia atualizado"
+          persist-credentials: false
+
+      - name: Buscar e inserir versiculo com validacao
+        run: |
+          python3 - <<'PY'
+          import html
+          import json
+          import re
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+          from pathlib import Path
+
+          api_url = "https://labs.bible.org/api/?passage=random&type=json"
+          api_origin = urllib.parse.urlsplit(api_url)
+
+          class SameOriginRedirectHandler(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  target = urllib.parse.urlsplit(newurl)
+                  if (target.scheme != api_origin.scheme or target.hostname != api_origin.hostname
+                          or (target.port or 443) != (api_origin.port or 443)
+                          or target.username or target.password):
+                      raise urllib.error.HTTPError(newurl, code, "Bible API redirect origin is not approved", headers, fp)
+                  return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+          request = urllib.request.Request(
+              api_url,
+              headers={"User-Agent": "VictorHJesusSantiago-profile-updater/1.0"},
+          )
+          opener = urllib.request.build_opener(SameOriginRedirectHandler())
+          with opener.open(request, timeout=15) as response:
+              final_url = urllib.parse.urlsplit(response.geturl())
+              if (response.status != 200 or final_url.scheme != api_origin.scheme
+                      or final_url.hostname != api_origin.hostname
+                      or (final_url.port or 443) != (api_origin.port or 443)):
+                  raise RuntimeError("Bible API returned an unsuccessful response")
+              payload = response.read(65537)
+          if len(payload) > 65536:
+              raise RuntimeError("Bible API response exceeds 64 KiB")
+
+          rows = json.loads(payload.decode("utf-8"))
+          if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+              raise RuntimeError("Bible API returned an invalid record")
+          item = rows[0]
+          book = item.get("bookname")
+          chapter = str(item.get("chapter", ""))
+          verse_number = str(item.get("verse", ""))
+          text = item.get("text")
+          if not isinstance(book, str) or not isinstance(text, str):
+              raise RuntimeError("Bible API record is missing text fields")
+          if not re.fullmatch(r"\d{1,3}", chapter) or not re.fullmatch(r"\d{1,3}", verse_number):
+              raise RuntimeError("Bible API returned invalid reference numbers")
+          verse = " ".join(f"{book} {chapter}:{verse_number} — {text}".split())
+          if not verse or len(verse) > 1800 or any(ord(char) < 32 for char in verse):
+              raise RuntimeError("Bible API text is empty or exceeds the safe length")
+          verse = html.escape(verse, quote=False)
+          verse = re.sub(r"([\\`*_{}\[\]()#+\-.!|>])", r"\\\1", verse)
+
+          path = Path("README.md")
+          document = path.read_text(encoding="utf-8")
+          start_marker, end_marker = "<!-- VERSE -->", "<!-- /VERSE -->"
+          if document.count(start_marker) != 1 or document.count(end_marker) != 1:
+              raise RuntimeError("README.md must contain exactly one verse marker pair")
+          before, remainder = document.split(start_marker, 1)
+          _, after = remainder.split(end_marker, 1)
+          path.write_text(before + start_marker + verse + end_marker + after, encoding="utf-8")
+          PY
+
+      - name: Commit README update
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          if git diff --cached --quiet; then
+            echo "No README change to commit"
+            exit 0
+          fi
+          git commit -m "chore: update daily verse"
+          askpass="$RUNNER_TEMP/git-askpass.sh"
+          cat > "$askpass" <<'ASKPASS'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token' ;;
+            *Password*) printf '%s\n' "$GITHUB_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass"
+          export GIT_TERMINAL_PROMPT=0
+          git push origin "HEAD:${GITHUB_REF_NAME}"

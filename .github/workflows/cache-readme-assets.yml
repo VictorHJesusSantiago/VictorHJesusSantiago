@@ -10,22 +10,43 @@ on:
       - 'scripts/cache-readme-assets.sh'
       - '.github/workflows/cache-readme-assets.yml'
 
-permissions:
-  contents: write
-
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Fetch and cache dynamic README assets
         run: bash scripts/cache-readme-assets.sh
 
       - name: Commit refreshed assets
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git add -- assets/readme
+          if git diff --cached --quiet; then
+            echo "No cached asset changes"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add assets/readme
-          git diff --cached --quiet || git commit -m "chore: refresh cached README assets"
-          git push
+          git commit -m "chore: refresh cached README assets"
+          askpass="$RUNNER_TEMP/git-askpass.sh"
+          cat > "$askpass" <<'ASKPASS'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' 'x-access-token' ;;
+            *Password*) printf '%s\n' "$GITHUB_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          ASKPASS
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass"
+          export GIT_TERMINAL_PROMPT=0
+          git push origin HEAD:main
