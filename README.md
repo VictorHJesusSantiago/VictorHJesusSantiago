@@ -17,8 +17,7 @@
 
 ---
 
-<!-- VERSE -->
-<!-- /VERSE -->
+<!-- VERSE -->Isaiah 1:24 — Therefore, the Sovereign Lord of Heaven’s Armies, the Powerful One of Israel, says this: “Ah, I will seek vengeance against my adversaries, I will take revenge against my enemies\.<!-- /VERSE -->
 
 ## 📑 Table of Contents
 
