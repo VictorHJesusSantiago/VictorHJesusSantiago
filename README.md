@@ -17,7 +17,7 @@
 
 ---
 
-<!-- VERSE -->Isaiah 1:24 — Therefore, the Sovereign Lord of Heaven’s Armies, the Powerful One of Israel, says this: “Ah, I will seek vengeance against my adversaries, I will take revenge against my enemies\.<!-- /VERSE -->
+<!-- VERSE -->Colossians 3:19 — Husbands, love your wives and do not be embittered against them\.<!-- /VERSE -->
 
 ## 📑 Table of Contents
 
