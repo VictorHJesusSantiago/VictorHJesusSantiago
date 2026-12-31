@@ -17,7 +17,7 @@
 
 ---
 
-<!-- VERSE -->Colossians 3:19 — Husbands, love your wives and do not be embittered against them\.<!-- /VERSE -->
+<!-- VERSE -->Deuteronomy 10:8 — At that time the Lord set apart the tribe of Levi to carry the ark of the Lord’s covenant, to stand before the Lord to serve him, and to formulate blessings in his name, as they do to this very day\.<!-- /VERSE -->
 
 ## 📑 Table of Contents
 
