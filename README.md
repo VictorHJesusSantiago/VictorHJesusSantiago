@@ -17,7 +17,7 @@
 
 ---
 
-<!-- VERSE -->Deuteronomy 10:8 — At that time the Lord set apart the tribe of Levi to carry the ark of the Lord’s covenant, to stand before the Lord to serve him, and to formulate blessings in his name, as they do to this very day\.<!-- /VERSE -->
+<!-- VERSE -->Colossians 3:7 — You also lived your lives in this way at one time, when you used to live among them\.<!-- /VERSE -->
 
 ## 📑 Table of Contents
 
