@@ -17,7 +17,7 @@
 
 ---
 
-<!-- VERSE -->Colossians 3:7 — You also lived your lives in this way at one time, when you used to live among them\.<!-- /VERSE -->
+<!-- VERSE -->1 Peter 3:5 — For in the same way the holy women who hoped in God long ago adorned themselves by being subject to their husbands,<!-- /VERSE -->
 
 ## 📑 Table of Contents
 
